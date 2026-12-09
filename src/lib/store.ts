@@ -10,6 +10,8 @@ export interface JournalEntry {
   reference?: string;
   prompt?: string;
   body: string;
+  refs?: string[]; // passages the app answered with, e.g. "Psalm 34:17–18"
+  word?: string; // the short reply that came with them
 }
 
 export interface SavedVerse {

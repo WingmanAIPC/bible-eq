@@ -1,9 +1,15 @@
+import { Phone } from "lucide-react";
+
 export default function CrisisNote() {
   return (
-    <p className="mt-8 rounded-xl border border-line bg-gold-soft/50 p-4 text-sm text-muted">
-      If you&apos;re having thoughts of ending your life or hurting yourself, please reach out right now: call or text{" "}
-      <a href="tel:988" className="font-semibold text-ink underline">988</a> (Suicide &amp; Crisis Lifeline, US), or call 911.
-      Talking with a pastor, counselor, or doctor is wise and fully compatible with faith—God often works through people.
-    </p>
+    <a
+      href="tel:988"
+      className="mx-auto mt-16 flex w-fit items-center gap-2 rounded-full border border-line px-4 py-2 text-muted transition hover:border-line-strong hover:text-ink"
+    >
+      <Phone size={13} />
+      <span className="font-mono text-[0.68rem] uppercase tracking-[0.12em]">
+        In crisis? Call or text <b className="text-ink">988</b>
+      </span>
+    </a>
   );
 }

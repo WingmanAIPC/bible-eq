@@ -29,6 +29,12 @@ export function parseRef(text: string): Ref | null {
   return toRef(m);
 }
 
+/** Only when the whole text is a reference ("john 3:16"), not a sentence that mentions one. */
+export function exactRef(text: string): Ref | null {
+  const m = new RegExp(`^${REF_SOURCE}$`, "i").exec(text.trim().replace(/[.!?]+$/, ""));
+  return m ? toRef(m) : null;
+}
+
 function toRef(m: RegExpExecArray): Ref | null {
   const book = findBook(m[1]);
   if (!book) return null;

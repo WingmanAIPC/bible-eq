@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getBook } from "@/lib/books";
-import { asTranslation, getChapter, TRANSLATIONS } from "@/lib/bible";
+import { asTranslation, getChapter } from "@/lib/bible";
 import Reader from "@/components/Reader";
 
 type Props = {
@@ -11,7 +11,7 @@ type Props = {
 export async function generateMetadata({ params }: Props) {
   const { book: slug, chapter } = await params;
   const book = getBook(slug);
-  return { title: book ? `${book.name} ${chapter} — Bible EQ` : "Bible EQ" };
+  return { title: book ? `${book.name} ${chapter} · Bible EQ` : "Bible EQ" };
 }
 
 export default async function ReadPage({ params, searchParams }: Props) {
@@ -27,9 +27,11 @@ export default async function ReadPage({ params, searchParams }: Props) {
     verses = await getChapter(book, chapter, translation);
   } catch {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-line bg-card p-8 text-center">
-        <h1 className="font-serif text-2xl">Couldn&apos;t load {book.name} {chapter}</h1>
-        <p className="mt-2 text-muted">The Bible text service didn&apos;t respond. Check your connection and refresh.</p>
+      <div className="mx-auto max-w-xl pt-24 text-center">
+        <h1 className="font-display text-5xl">
+          {book.name} <i>{chapter}</i>
+        </h1>
+        <p className="label mt-4">Couldn&apos;t reach the text · refresh to try again</p>
       </div>
     );
   }
@@ -40,7 +42,6 @@ export default async function ReadPage({ params, searchParams }: Props) {
       chapter={chapter}
       verses={verses}
       translation={translation}
-      translationName={TRANSLATIONS[translation]}
     />
   );
 }

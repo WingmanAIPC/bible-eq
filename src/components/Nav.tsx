@@ -1,64 +1,73 @@
 "use client";
 
+import { BookOpen, Feather, Heart, MessageCircle, Shuffle, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/random", label: "Open at random" },
-  { href: "/books", label: "Read" },
-  { href: "/feelings", label: "Help for…" },
-  { href: "/ask", label: "Ask" },
-  { href: "/journal", label: "Journal" },
-  { href: "/rhythm", label: "Daily rhythm" },
+  { href: "/books", label: "Read", icon: BookOpen, match: ["/books", "/read"] },
+  { href: "/feelings", label: "Heart", icon: Heart, match: ["/feelings"] },
+  { href: "/ask", label: "Ask", icon: MessageCircle, match: ["/ask"] },
+  { href: "/journal", label: "Journal", icon: Feather, match: ["/journal"] },
+  { href: "/rhythm", label: "Rhythm", icon: Sun, match: ["/rhythm"] },
 ];
 
 export default function Nav() {
   const path = usePathname();
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2 font-serif text-lg font-semibold">
-          <LampIcon />
-          Bible EQ
+    <header className="sticky top-0 z-40 border-b border-line bg-void/70 backdrop-blur-xl">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
+        <Link href="/" className="mr-auto flex items-center gap-2.5" aria-label="Home">
+          <Mark />
+          <span className="hidden font-display text-xl tracking-tight sm:inline">Bible EQ</span>
         </Link>
-        <nav className="no-scrollbar -mr-4 flex flex-1 items-center gap-1 overflow-x-auto pr-4 sm:justify-end">
-          {LINKS.map((l) => {
-            const active =
-              l.href === "/books" ? path.startsWith("/read") || path.startsWith("/books") : path.startsWith(l.href);
+
+        <nav className="flex items-center gap-0.5">
+          {LINKS.map(({ href, label, icon: Icon, match }) => {
+            const active = match.some((m) => path.startsWith(m));
             return (
               <Link
-                key={l.href}
-                href={l.href}
-                prefetch={l.href === "/random" ? false : undefined}
-                className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition ${
-                  l.href === "/random"
-                    ? "bg-gold text-paper hover:opacity-90"
-                    : active
-                      ? "bg-gold-soft text-ink"
-                      : "text-muted hover:bg-gold-soft/60 hover:text-ink"
+                key={href}
+                href={href}
+                title={label}
+                className={`group flex items-center gap-2 rounded-full px-3 py-2 transition ${
+                  active ? "bg-white/[0.07] text-ink" : "text-muted hover:text-ink"
                 }`}
               >
-                {l.label}
+                <Icon size={17} strokeWidth={1.5} />
+                <span className="label hidden !text-inherit lg:inline">{label}</span>
               </Link>
             );
           })}
         </nav>
+
+        <Link
+          href="/random"
+          prefetch={false}
+          title="Open at random"
+          className="ml-1 flex items-center gap-2 rounded-full bg-ink px-3.5 py-2 text-void transition hover:bg-gold"
+        >
+          <Shuffle size={16} strokeWidth={1.75} />
+          <span className="label hidden !text-void sm:inline">Open</span>
+        </Link>
       </div>
     </header>
   );
 }
 
-function LampIcon() {
+/** A small halo with a cross of light. */
+export function Mark({ size = 22 }: { size?: number }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden className="text-gold">
-      <path
-        d="M4 15c0-2 2-3.5 5-3.5h6.5c2.5 0 4.5-1 5.5-2.5-.3 3.5-2.8 6-6.5 6H9"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path d="M4 15c0 1.7 1.5 3 4 3h6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M6 11.5c-.6-1.6.4-3.4 1.4-4.5.2 1.2 1.2 1.6 1.2 3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <defs>
+        <radialGradient id="mark-g" cx="50%" cy="45%" r="60%">
+          <stop offset="0%" stopColor="#fff4df" />
+          <stop offset="45%" stopColor="#f0c37a" />
+          <stop offset="100%" stopColor="#ff5b26" />
+        </radialGradient>
+      </defs>
+      <circle cx="12" cy="12" r="10.25" stroke="url(#mark-g)" strokeWidth="1.2" opacity="0.75" />
+      <path d="M12 4.5v15M7.5 9.5h9" stroke="url(#mark-g)" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }

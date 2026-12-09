@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { SYSTEM_PROMPT, studyPrompt, type StudyMode } from "@/lib/companion";
+import { SYSTEM_PROMPT, seekPrompt, studyPrompt, type StudyMode } from "@/lib/companion";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,12 +11,18 @@ type ChatTurn = { role: "user" | "assistant"; content: string };
 
 type Body =
   | { kind: "study"; mode: StudyMode; reference: string; passage?: string }
-  | { kind: "chat"; messages: ChatTurn[]; context?: string };
+  | { kind: "chat"; messages: ChatTurn[]; context?: string }
+  | { kind: "seek"; text: string };
 
 const KEY_HELP =
   "⚠️ **AI features need an API key.** Add `OPENROUTER_API_KEY=...` to `.env.local` (or to your Vercel project's Environment Variables), then restart.";
 
 function buildMessages(body: Body): ChatTurn[] | string {
+  if (body.kind === "seek") {
+    const text = typeof body.text === "string" ? body.text.trim() : "";
+    if (!text) return "Write something first.";
+    return [{ role: "user", content: seekPrompt(text.slice(0, 4000)) }];
+  }
   if (body.kind === "study") {
     if (!MODES.includes(body.mode) || !body.reference) return "Missing study mode or reference.";
     return [{ role: "user", content: studyPrompt(body.mode, body.reference, (body.passage ?? "").slice(0, 20000)) }];

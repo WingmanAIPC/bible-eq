@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { getRefText } from "@/lib/bible";
-import { DAILY_VERSES, FEELINGS } from "@/lib/feelings";
-import HomeProgress from "@/components/HomeProgress";
-import PassageSearch from "@/components/PassageSearch";
+import { DAILY_VERSES } from "@/lib/feelings";
+import Glory from "@/components/Glory";
+import HomeBento from "@/components/HomeBento";
+import HeartBox from "@/components/HeartBox";
 
 export const revalidate = 3600;
 
@@ -11,86 +12,48 @@ export default async function Home() {
   const votd = await getRefText(DAILY_VERSES[day % DAILY_VERSES.length]);
 
   return (
-    <div className="space-y-10">
-      {/* Open at random */}
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-card px-6 py-12 text-center sm:px-12 sm:py-16">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">Your word is a lamp to my feet</p>
-        <h1 className="mx-auto mt-3 max-w-2xl font-serif text-4xl font-semibold leading-tight sm:text-5xl">
-          Feeling lost? Open the Bible and start reading.
+    <div className="space-y-20">
+      {/* The light */}
+      <section className="relative -mx-4 flex flex-col items-center sm:-mx-6">
+        <Link href="/random" prefetch={false} aria-label="Open the Bible at random" className="group relative block w-full">
+          <Glory className="h-[46vh] min-h-[300px] w-full transition-[filter] duration-700 group-hover:brightness-125" />
+        </Link>
+        <p className="label rise -mt-2">Psalm 119:105</p>
+        <h1 className="rise mt-3 text-center font-display text-5xl leading-none sm:text-7xl" style={{ animationDelay: "80ms" }}>
+          A lamp <span className="italic text-muted">to my feet</span>
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-muted">
-          Like flipping open your study Bible to a random page—then dig in with notes, background, cross-references, and
-          ways to live it out.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <div className="rise mt-9 flex items-center gap-2" style={{ animationDelay: "160ms" }}>
+          <Link
+            href="/random?t=OT"
+            prefetch={false}
+            className="label rounded-full border border-line px-4 py-3 transition hover:border-line-strong hover:!text-ink"
+          >
+            Old
+          </Link>
           <Link
             href="/random"
             prefetch={false}
-            className="rounded-full bg-gold px-7 py-3.5 text-base font-medium text-paper shadow-sm transition hover:opacity-90"
+            className="rounded-full bg-ink px-8 py-3.5 font-display text-xl italic text-void shadow-[0_0_60px_-10px_rgba(255,140,60,0.6)] transition hover:bg-gold"
           >
-            Open my Bible
+            Open the Word
           </Link>
-          <Link href="/random?t=OT" prefetch={false} className="rounded-full border border-line px-4 py-3 text-sm hover:border-gold">
-            Old Testament
-          </Link>
-          <Link href="/random?t=NT" prefetch={false} className="rounded-full border border-line px-4 py-3 text-sm hover:border-gold">
-            New Testament
+          <Link
+            href="/random?t=NT"
+            prefetch={false}
+            className="label rounded-full border border-line px-4 py-3 transition hover:border-line-strong hover:!text-ink"
+          >
+            New
           </Link>
         </div>
-        <div className="mx-auto mt-8 max-w-md text-left">
-          <PassageSearch />
-        </div>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-        {/* Verse of the day */}
-        {votd && (
-          <section className="rounded-2xl border border-line bg-card p-6">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted">Today&apos;s verse</p>
-            <blockquote className="mt-3 font-serif text-xl leading-relaxed">{votd.text}</blockquote>
-            <div className="mt-4 flex items-center justify-between">
-              <Link href={votd.href} className="font-medium text-gold hover:underline">
-                {votd.label} →
-              </Link>
-              <span className="text-xs text-muted">Read it in context</span>
-            </div>
-          </section>
-        )}
-        <HomeProgress />
-      </div>
-
-      {/* Feelings */}
-      <section>
-        <h2 className="font-serif text-2xl font-semibold">Right now I feel…</h2>
-        <p className="mt-1 text-sm text-muted">Scripture, a Bible story, and one small step for where you are today.</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {FEELINGS.map((f) => (
-            <Link
-              key={f.slug}
-              href={`/feelings/${f.slug}`}
-              className="rounded-full border border-line bg-card px-4 py-2 text-sm transition hover:border-gold hover:bg-gold-soft"
-            >
-              {f.label}
-            </Link>
-          ))}
+        <div className="rise mt-12 flex w-full justify-center px-4 sm:px-6" style={{ animationDelay: "240ms" }}>
+          <HeartBox />
         </div>
       </section>
 
-      {/* Tools */}
-      <section className="grid gap-4 sm:grid-cols-3">
-        <Tool href="/rhythm#plan" title="New here? Start here" body="A 21-day path through the whole story of the Bible, from Genesis to Revelation." />
-        <Tool href="/ask" title="Ask anything" body="Questions about God, the Bible, or your life—answered from Scripture, honestly." />
-        <Tool href="/journal" title="Journal" body="Your reflections, prayers, and saved verses in one place. Private to this device." />
-      </section>
+      <HomeBento
+        votd={votd ? { text: votd.text, label: votd.label, href: votd.href } : null}
+      />
+
     </div>
-  );
-}
-
-function Tool({ href, title, body }: { href: string; title: string; body: string }) {
-  return (
-    <Link href={href} className="group rounded-2xl border border-line bg-card p-5 transition hover:border-gold">
-      <h3 className="font-serif text-lg font-semibold group-hover:text-gold">{title}</h3>
-      <p className="mt-1 text-sm text-muted">{body}</p>
-    </Link>
   );
 }

@@ -1,10 +1,37 @@
 "use client";
 
+import {
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  Circle,
+  Footprints,
+  HandHeart,
+  Moon,
+  Pencil,
+  PhoneOff,
+  Plus,
+  Sparkles,
+  Users,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import Ring from "@/components/Ring";
 import { DEFAULT_HABITS, STARTER_PLAN, type Habit } from "@/lib/habits";
 import { parseRef, refHref } from "@/lib/refs";
 import { KEYS, streak, todayKey, uid, useLocal, type HabitLog } from "@/lib/store";
+
+const ICONS: Record<string, LucideIcon> = {
+  scripture: BookOpen,
+  pray: HandHeart,
+  gratitude: Sparkles,
+  body: Footprints,
+  people: Users,
+  phone: PhoneOff,
+  sleep: Moon,
+};
 
 export default function RhythmPage() {
   const [habits, setHabits] = useLocal<Habit[]>(KEYS.habits, DEFAULT_HABITS);
@@ -12,9 +39,11 @@ export default function RhythmPage() {
   const [plan, setPlan] = useLocal<number[]>(KEYS.plan, []);
   const [newHabit, setNewHabit] = useState("");
   const [editing, setEditing] = useState(false);
+  const [picked, setPicked] = useState<number | null>(null);
 
   const today = todayKey();
   const done = new Set(log[today] ?? []);
+  const doneCount = habits.filter((h) => done.has(h.id)).length;
   const toggle = (id: string) =>
     setLog((l) => {
       const s = new Set(l[today] ?? []);
@@ -23,68 +52,95 @@ export default function RhythmPage() {
       return { ...l, [today]: [...s] };
     });
 
-  // Last 7 days
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
-    return { key: todayKey(d), label: d.toLocaleDateString(undefined, { weekday: "narrow" }) };
+    return todayKey(d);
   });
 
-  const nextPlanDay = STARTER_PLAN.findIndex((_, i) => !plan.includes(i));
+  const nextDay = STARTER_PLAN.findIndex((_, i) => !plan.includes(i));
+  const shown = picked ?? (nextDay >= 0 ? nextDay : STARTER_PLAN.length - 1);
+  const day = STARTER_PLAN[shown];
+  const dayRef = parseRef(day.ref);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-10">
-      <section>
-        <div className="flex items-end justify-between">
+    <div className="mx-auto max-w-4xl pt-10 sm:pt-16">
+      {/* Today */}
+      <section className="flex flex-col items-center gap-8 sm:flex-row sm:justify-center sm:gap-16">
+        <Ring value={ready ? doneCount : 0} max={habits.length} size={210} stroke={9}>
           <div>
-            <h1 className="font-serif text-3xl font-semibold">Daily rhythm</h1>
-            <p className="mt-1 text-muted">Small, faithful habits—repeated—shape a man. Check them off as you go.</p>
+            <p className="font-display text-7xl italic leading-none">{ready ? doneCount : "·"}</p>
+            <p className="label mt-1">of {habits.length} today</p>
           </div>
-          <div className="text-right">
-            <p className="font-serif text-3xl font-semibold text-gold">{ready ? streak(log) : "—"}</p>
-            <p className="text-xs text-muted">day streak</p>
-          </div>
+        </Ring>
+        <div className="text-center sm:text-left">
+          <p className="label">Streak</p>
+          <p className="glory-text font-display text-[7rem] italic leading-none">{ready ? streak(log) : "·"}</p>
+          <p className="label">days</p>
+        </div>
+      </section>
+
+      {/* Habits */}
+      <section className="mt-16">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-display text-3xl">
+            Daily <i>rhythm</i>
+          </h2>
+          <button
+            onClick={() => setEditing((e) => !e)}
+            aria-label={editing ? "Done editing" : "Edit habits"}
+            className={`grid h-9 w-9 place-items-center rounded-full border transition ${
+              editing ? "border-gold text-gold" : "border-line text-muted hover:text-ink"
+            }`}
+          >
+            {editing ? <Check size={15} /> : <Pencil size={14} />}
+          </button>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-line bg-card">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {habits.map((h) => {
-            const ref = parseRef(h.why);
+            const Icon = ICONS[h.id] ?? Circle;
+            const on = done.has(h.id);
             return (
-              <div key={h.id} className="flex items-center gap-3 border-b border-line px-5 py-3 last:border-0">
+              <div key={h.id} className="relative">
                 <button
-                  onClick={() => toggle(h.id)}
-                  aria-label={`Mark ${h.label}`}
-                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border text-sm transition ${
-                    done.has(h.id) ? "border-gold bg-gold text-paper" : "border-line hover:border-gold"
+                  onClick={() => !editing && toggle(h.id)}
+                  className={`flex aspect-square w-full flex-col justify-between rounded-3xl p-5 text-left transition duration-300 ${
+                    on
+                      ? "bg-gradient-to-br from-gold via-ember to-[#c2410c] text-void shadow-[0_10px_50px_-15px_rgba(255,91,38,0.7)]"
+                      : "border border-line bg-surface text-ink hover:border-line-strong"
                   }`}
                 >
-                  {done.has(h.id) ? "✓" : ""}
+                  <div className="flex items-start justify-between">
+                    <Icon size={20} strokeWidth={1.5} />
+                    {on && <Check size={16} />}
+                  </div>
+                  <div>
+                    <p className="font-serif text-lg leading-tight">{h.label}</p>
+                    <div className="mt-3 flex gap-1">
+                      {week.map((k) => (
+                        <span
+                          key={k}
+                          className={`h-1.5 flex-1 rounded-full ${
+                            log[k]?.includes(h.id) ? (on ? "bg-void/70" : "bg-ember") : on ? "bg-void/15" : "bg-white/10"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
                 </button>
-                <span className={`flex-1 ${done.has(h.id) ? "text-muted line-through" : ""}`}>{h.label}</span>
-                {ref && (
-                  <Link href={refHref(ref)} className="text-xs text-gold hover:underline">
-                    {h.why}
-                  </Link>
-                )}
                 {editing && (
-                  <button onClick={() => setHabits((x) => x.filter((y) => y.id !== h.id))} className="text-xs text-muted hover:text-ink">
-                    Remove
+                  <button
+                    onClick={() => setHabits((x) => x.filter((y) => y.id !== h.id))}
+                    aria-label={`Remove ${h.label}`}
+                    className="absolute -right-1.5 -top-1.5 grid h-7 w-7 place-items-center rounded-full bg-raised text-muted ring-1 ring-line hover:text-ink"
+                  >
+                    <X size={13} />
                   </button>
                 )}
-                <div className="hidden gap-1 sm:flex">
-                  {week.map((d) => (
-                    <span
-                      key={d.key}
-                      title={d.key}
-                      className={`h-3 w-3 rounded-sm ${log[d.key]?.includes(h.id) ? "bg-gold" : "bg-gold-soft"}`}
-                    />
-                  ))}
-                </div>
               </div>
             );
           })}
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
           {editing && (
             <form
               onSubmit={(e) => {
@@ -93,71 +149,77 @@ export default function RhythmPage() {
                 setHabits((x) => [...x, { id: uid(), label: newHabit.trim(), why: "" }]);
                 setNewHabit("");
               }}
-              className="flex flex-1 gap-2"
+              className="flex aspect-square flex-col justify-between rounded-3xl border border-dashed border-line-strong p-5"
             >
+              <Plus size={20} strokeWidth={1.5} className="text-muted" />
               <input
+                autoFocus
                 value={newHabit}
                 onChange={(e) => setNewHabit(e.target.value)}
-                placeholder="Add a habit…"
-                className="flex-1 rounded-lg border border-line bg-card px-3 py-1.5 text-sm outline-none focus:border-gold"
+                placeholder="New habit"
+                className="w-full bg-transparent font-serif text-lg outline-none placeholder:text-faint"
               />
-              <button className="rounded-lg bg-gold px-3 text-sm text-paper">Add</button>
             </form>
           )}
-          <button onClick={() => setEditing((e) => !e)} className="text-sm text-muted hover:text-ink">
-            {editing ? "Done editing" : "Edit habits"}
-          </button>
         </div>
-        <p className="mt-2 text-xs text-muted">“Read Scripture” checks itself off when you open a chapter.</p>
       </section>
 
-      <section id="plan" className="scroll-mt-24">
-        <h2 className="font-serif text-2xl font-semibold">Start here: the whole story in 21 days</h2>
-        <p className="mt-1 text-muted">
-          If you&apos;re new, this is the backbone of the Bible—creation to new creation. One chapter a day. Use the study
-          tools on each one.
-        </p>
-        <p className="mt-2 text-sm">
-          <span className="font-semibold text-gold">{plan.length}</span>
-          <span className="text-muted"> / {STARTER_PLAN.length} complete</span>
-        </p>
-        <ol className="mt-4 space-y-2">
+      {/* The Story: 21 days */}
+      <section id="plan" className="mt-20 scroll-mt-24">
+        <div className="flex items-end justify-between">
+          <h2 className="font-display text-3xl">
+            The <i>Story</i>
+          </h2>
+          <p className="label">{ready ? plan.length : "·"} / 21</p>
+        </div>
+
+        <div className="mt-6 grid grid-cols-7 gap-2 sm:gap-3">
           {STARTER_PLAN.map((d, i) => {
-            const ref = parseRef(d.ref);
             const isDone = plan.includes(i);
-            const isNext = i === nextPlanDay;
             return (
-              <li
+              <button
                 key={d.ref}
-                className={`flex items-center gap-3 rounded-xl border bg-card px-4 py-3 ${isNext ? "border-gold" : "border-line"}`}
+                onClick={() => setPicked(i)}
+                title={d.title}
+                className={`grid aspect-square place-items-center rounded-full font-mono text-xs transition ${
+                  isDone
+                    ? "bg-gradient-to-br from-gold to-ember text-void"
+                    : i === nextDay
+                      ? "border border-gold text-gold shadow-[0_0_30px_-6px_rgba(240,195,122,0.6)]"
+                      : "border border-line text-faint hover:text-ink"
+                } ${shown === i ? "ring-2 ring-ink/70 ring-offset-2 ring-offset-void" : ""}`}
               >
-                <button
-                  onClick={() => setPlan((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]))}
-                  aria-label={`Mark day ${i + 1} complete`}
-                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-xs ${
-                    isDone ? "border-gold bg-gold text-paper" : "border-line"
-                  }`}
-                >
-                  {isDone ? "✓" : i + 1}
-                </button>
-                <div className="flex-1">
-                  <p className="font-medium">
-                    {d.title} <span className="font-normal text-muted">· {d.ref}</span>
-                  </p>
-                  <p className="text-sm text-muted">{d.why}</p>
-                </div>
-                {ref && (
-                  <Link
-                    href={refHref(ref)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-sm ${isNext ? "bg-gold text-paper" : "text-gold hover:bg-gold-soft"}`}
-                  >
-                    Read
-                  </Link>
-                )}
-              </li>
+                {isDone ? <Check size={14} /> : i + 1}
+              </button>
             );
           })}
-        </ol>
+        </div>
+
+        <div key={shown} className="rise mt-6 rounded-3xl border border-line bg-surface p-6 sm:p-8">
+          <p className="label">
+            Day {shown + 1} · {day.ref}
+          </p>
+          <h3 className="mt-2 font-display text-5xl">{day.title}</h3>
+          <p className="mt-3 font-serif text-xl italic text-muted">{day.why}</p>
+          <div className="mt-6 flex items-center gap-2">
+            {dayRef && (
+              <Link
+                href={refHref(dayRef)}
+                className="flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 font-mono text-xs uppercase tracking-widest text-void transition hover:bg-gold"
+              >
+                Read <ArrowUpRight size={13} />
+              </Link>
+            )}
+            <button
+              onClick={() => setPlan((p) => (p.includes(shown) ? p.filter((x) => x !== shown) : [...p, shown]))}
+              className={`flex items-center gap-1.5 rounded-full border px-5 py-2.5 font-mono text-xs uppercase tracking-widest transition ${
+                plan.includes(shown) ? "border-gold text-gold" : "border-line text-muted hover:text-ink"
+              }`}
+            >
+              <Check size={13} /> {plan.includes(shown) ? "Done" : "Mark done"}
+            </button>
+          </div>
+        </div>
       </section>
     </div>
   );

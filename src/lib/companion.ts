@@ -50,3 +50,23 @@ export function studyPrompt(mode: StudyMode, reference: string, passage: string)
       );
   }
 }
+
+/** Free-write from the home page: answer with Scripture for whatever he wrote. */
+export function seekPrompt(entry: string): string {
+  return `Here is what's on my heart right now. It might be a feeling, a situation, a question, or a journal thought:
+
+"""
+${entry}
+"""
+
+Point me to Scripture for exactly this. Reply in EXACTLY this format, with nothing before or after it:
+
+REFS: <2 or 3 short passages (1-5 verses each) separated by semicolons, e.g. "Psalm 34:17-18; Matthew 11:28-30">
+WORD: <3-5 sentences speaking directly to what I wrote and tying it to those passages. Warm, honest, plain. If I'm wrong about something, say so kindly.>
+STEP: <one small, concrete thing to do today>
+PRAYER: <a 1-3 sentence prayer in my voice>
+
+If I asked a factual Bible question, keep the same format: choose passages that answer it and answer in WORD (up to 8 sentences).
+If I mention suicide, self-harm, or being in danger, begin WORD by urging me to call or text 988 (or 911 if I'm in immediate danger) right now.
+Plain text only: no headings, bold, or bullet lists.`;
+}

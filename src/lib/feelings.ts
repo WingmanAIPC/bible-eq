@@ -1,6 +1,8 @@
 export interface Feeling {
   slug: string;
   label: string; // "I feel ..."
+  word: string; // one-word name
+  hue: string; // accent color
   truth: string; // one-sentence anchor
   verses: string[]; // references, fetched live
   story: { title: string; ref: string; summary: string };
@@ -11,6 +13,8 @@ export interface Feeling {
 export const FEELINGS: Feeling[] = [
   {
     slug: "down",
+    word: "Down",
+    hue: "#5b7cfa",
     label: "down / depressed",
     truth: "God meets the worn-out and discouraged with care before He gives correction.",
     verses: ["Psalm 42:5-11", "Psalm 34:18", "Matthew 11:28-30", "Isaiah 40:28-31", "Lamentations 3:19-26"],
@@ -27,6 +31,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "anxious",
+    word: "Anxious",
+    hue: "#9fe3dc",
     label: "anxious / worried",
     truth: "Anxiety is an invitation to hand over what you can't carry to the One who can.",
     verses: ["Philippians 4:6-8", "1 Peter 5:6-7", "Matthew 6:25-34", "Psalm 56:3-4", "Isaiah 41:10"],
@@ -43,6 +49,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "lonely",
+    word: "Lonely",
+    hue: "#a78bfa",
     label: "lonely",
     truth: "You are never unseen—God sees you, and He designed you for people too.",
     verses: ["Psalm 139:1-12", "Deuteronomy 31:8", "Psalm 68:5-6", "Hebrews 13:5-6", "Ecclesiastes 4:9-12"],
@@ -57,6 +65,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "angry",
+    word: "Angry",
+    hue: "#ff4d2e",
     label: "angry",
     truth: "Anger isn't always sin, but it is always a signal—and it must not be given the wheel.",
     verses: ["Ephesians 4:26-32", "James 1:19-20", "Proverbs 15:1", "Proverbs 29:11", "Psalm 4:4"],
@@ -71,6 +81,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "guilty",
+    word: "Ashamed",
+    hue: "#f0c37a",
     label: "guilty / ashamed",
     truth: "Your sin is real, but Christ's forgiveness is bigger—confession leads to freedom, not condemnation.",
     verses: ["1 John 1:9", "Romans 8:1-2", "Psalm 51:1-12", "Psalm 103:8-14", "Isaiah 1:18"],
@@ -85,6 +97,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "failure",
+    word: "Defeated",
+    hue: "#ff8a3d",
     label: "like a failure",
     truth: "Failure is not final with Jesus; He restores people He still intends to use.",
     verses: ["Proverbs 24:16", "2 Corinthians 12:9-10", "Philippians 3:12-14", "Micah 7:8", "Psalm 37:23-24"],
@@ -99,6 +113,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "lost",
+    word: "Lost",
+    hue: "#7dd3fc",
     label: "lost / without purpose",
     truth: "Purpose starts with Who you belong to, then shows up in faithful daily steps.",
     verses: ["Proverbs 3:5-6", "Jeremiah 29:11-13", "Ephesians 2:10", "Micah 6:8", "Psalm 32:8"],
@@ -113,6 +129,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "grieving",
+    word: "Grieving",
+    hue: "#c4b5fd",
     label: "grieving",
     truth: "Jesus weeps with you—grief is not a lack of faith, and death does not get the last word.",
     verses: ["John 11:25-26", "Psalm 34:18", "Revelation 21:3-5", "Matthew 5:4", "1 Thessalonians 4:13-14"],
@@ -127,6 +145,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "afraid",
+    word: "Afraid",
+    hue: "#fde68a",
     label: "afraid",
     truth: "Courage is not the absence of fear—it is trusting God's presence more than the giant in front of you.",
     verses: ["Joshua 1:9", "Psalm 27:1-3", "Isaiah 43:1-3", "2 Timothy 1:7", "Psalm 23:1-6"],
@@ -141,6 +161,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "tempted",
+    word: "Tempted",
+    hue: "#fb7185",
     label: "tempted",
     truth: "There is always a way of escape—and it usually involves running, not reasoning.",
     verses: ["1 Corinthians 10:13", "James 1:12-15", "Hebrews 4:15-16", "Psalm 119:9-11", "2 Timothy 2:22"],
@@ -155,6 +177,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "weary",
+    word: "Weary",
+    hue: "#86efac",
     label: "weary / burned out",
     truth: "God built rest into creation; you are not a machine, and He is not a slave-driver.",
     verses: ["Matthew 11:28-30", "Psalm 23:1-3", "Galatians 6:9", "Isaiah 40:29-31", "Mark 6:30-32"],
@@ -169,6 +193,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "doubting",
+    word: "Doubting",
+    hue: "#a3b1c6",
     label: "doubting God",
     truth: "God is not afraid of honest questions; bring them to Him rather than walking away with them.",
     verses: ["Mark 9:23-24", "Psalm 13:1-6", "John 20:24-29", "Jude 1:22", "Hebrews 11:1-6"],
@@ -183,6 +209,8 @@ export const FEELINGS: Feeling[] = [
   },
   {
     slug: "discipline",
+    word: "Undisciplined",
+    hue: "#fbbf24",
     label: "undisciplined / want better habits",
     truth: "Godly discipline is training, not punishment—small faithful steps repeated daily shape a man.",
     verses: ["1 Timothy 4:7-8", "Hebrews 12:11-13", "1 Corinthians 9:24-27", "Proverbs 6:6-11", "Galatians 5:22-23"],
