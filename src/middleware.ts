@@ -23,5 +23,8 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // Icons and the web manifest stay public so iOS can fetch them when the site is locked.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|apple-touch-icon|apple-icon|icon|manifest.webmanifest).*)",
+  ],
 };
