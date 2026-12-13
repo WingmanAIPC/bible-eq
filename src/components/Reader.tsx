@@ -8,6 +8,7 @@ import { chapterHref, getBook, neighbor } from "@/lib/books";
 import { TRANSLATIONS, type Translation, type Verse } from "@/lib/bible";
 import { KEYS, logReading, useLocal, type SavedVerse } from "@/lib/store";
 import { TOOLS, type Tool } from "@/lib/tools";
+import ReadingHistory from "./ReadingHistory";
 import StudyDrawer from "./StudyDrawer";
 
 interface Props {
@@ -52,8 +53,21 @@ export default function Reader({ bookSlug, chapter, verses, translation }: Props
   }, [search, bookSlug, chapter]);
 
   useEffect(() => {
+    const raw = search.get("v");
+    const match = raw?.match(/^(\d+)(?:-(\d+))?$/);
+    if (match) {
+      const start = Number(match[1]);
+      const end = match[2] ? Number(match[2]) : start;
+      if (start > 0) {
+        logReading({
+          reference: `${name} ${chapter}:${start}${end !== start ? `–${end}` : ""}`,
+          href: `${chapterHref(book, chapter)}?v=${start}-${end}#v${start}`,
+        });
+        return;
+      }
+    }
     logReading({ reference: `${name} ${chapter}`, href: chapterHref(book, chapter) });
-  }, [book, chapter, name]);
+  }, [book, chapter, name, search]);
 
   const selectedText = useMemo(() => {
     const [a, b] = range ?? [1, verses.length];
@@ -145,7 +159,9 @@ export default function Reader({ bookSlug, chapter, verses, translation }: Props
           </Link>
         </div>
 
-        {picker && (
+      <ReadingHistory variant="inline" current={`/read/${book.slug}/${chapter}`} />
+
+      {picker && (
           <div className="rise mx-auto mt-6 flex max-w-xl flex-wrap justify-center gap-1">
             {Array.from({ length: book.chapters }, (_, i) => i + 1).map((n) => (
               <Link

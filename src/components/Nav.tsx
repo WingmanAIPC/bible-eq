@@ -3,6 +3,7 @@
 import { BookOpen, Feather, Heart, MessageCircle, Shuffle, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { KEYS, useLocal, type ReadingLogItem } from "@/lib/store";
 
 const LINKS = [
   { href: "/books", label: "Read", icon: BookOpen, match: ["/books", "/read"] },
@@ -14,6 +15,11 @@ const LINKS = [
 
 export default function Nav() {
   const path = usePathname();
+  const [log, , ready] = useLocal<ReadingLogItem[]>(KEYS.log, []);
+  const last = ready ? log[0] : undefined;
+  // From any other tab, Read returns to the passage you just left.
+  // While a chapter is open, Read opens the library so you can pick another.
+  const readingNow = path.startsWith("/read");
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-void/70 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
@@ -25,11 +31,14 @@ export default function Nav() {
         <nav className="flex items-center gap-0.5">
           {LINKS.map(({ href, label, icon: Icon, match }) => {
             const active = match.some((m) => path.startsWith(m));
+            const to = href === "/books" && !readingNow && last ? last.href : href;
+            const title = href === "/books" && !readingNow && last ? `Continue ${last.reference}` : label;
             return (
               <Link
                 key={href}
-                href={href}
-                title={label}
+                href={to}
+                title={title}
+                prefetch={to.startsWith("/read") ? false : undefined}
                 className={`group flex items-center gap-2 rounded-full px-3 py-2 transition ${
                   active ? "bg-white/[0.07] text-ink" : "text-muted hover:text-ink"
                 }`}

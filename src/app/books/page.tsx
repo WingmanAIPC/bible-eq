@@ -1,4 +1,5 @@
 import Library from "@/components/Library";
+import ReadingHistory from "@/components/ReadingHistory";
 
 export const metadata = { title: "Library · Bible EQ" };
 
@@ -11,6 +12,7 @@ export default function BooksPage() {
           The <i>Library</i>
         </h1>
       </div>
+      <ReadingHistory />
       <Library />
     </div>
   );
