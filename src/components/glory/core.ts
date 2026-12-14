@@ -226,6 +226,7 @@ export interface Ctx {
 export interface Scene {
   id: string;
   title: string;
+  /** the verse; a " | " marks where the headline turns to italic */
   words: string;
   ref: string;
   /** seconds on screen, counted from the start of its entrance */

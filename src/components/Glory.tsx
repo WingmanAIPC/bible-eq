@@ -17,13 +17,19 @@ interface Props {
   strength?: number;
   /** show the scene number, title, verse and progress (default: when there is more than one scene) */
   hud?: boolean;
+  /** show the verse over the bottom right of the scene (default true); turn off when the page shows it instead */
+  caption?: boolean;
+  /** called with the scene's index each time a new scene takes the screen */
+  onScene?: (index: number) => void;
 }
 
 const FRAME_MS = 1000 / 30;
 const pad2 = (n: number) => String(n).padStart(2, "0");
+/** The verse as plain text, without its italic marker. */
+export const plainWords = (w: string) => w.replace(" | ", " ");
 
 /** Sacred scenes drawn in animated ASCII and halftone light, each handing over to the next. */
-export default function Glory({ className = "", scenes = REEL, rows = 44, strength = 1, hud }: Props) {
+export default function Glory({ className = "", scenes = REEL, rows = 44, strength = 1, hud, caption = true, onScene }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const numRef = useRef<HTMLSpanElement>(null);
@@ -34,6 +40,8 @@ export default function Glory({ className = "", scenes = REEL, rows = 44, streng
   const key = scenes.join(",");
   const showHud = hud ?? scenes.length > 1;
   const first = META[scenes[0]];
+  const onSceneRef = useRef(onScene);
+  onSceneRef.current = onScene;
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -58,11 +66,12 @@ export default function Glory({ className = "", scenes = REEL, rows = 44, streng
 
     const timers = new Map<HTMLElement, number>();
     reel.onShow = (i) => {
+      onSceneRef.current?.(i);
       if (!hudOn) return;
       const m = META[ids[i]];
       if (numRef.current) numRef.current.textContent = pad2(i + 1);
       scramble(titleRef.current, m.title, timers);
-      scramble(wordsRef.current, m.words, timers);
+      scramble(wordsRef.current, plainWords(m.words), timers);
       scramble(refRef.current, m.ref, timers);
     };
 
@@ -182,15 +191,17 @@ export default function Glory({ className = "", scenes = REEL, rows = 44, streng
               </span>
             ))}
           </div>
-          {/* a soft shadow behind the words so they read over the brighter scenes */}
+          {caption && (
+          /* a soft shadow behind the words so they read over the brighter scenes */
           <div className="absolute bottom-0 right-0 hidden max-w-[46%] bg-[radial-gradient(ellipse_at_100%_100%,rgb(8_8_10/0.9),rgb(8_8_10/0.6)_45%,transparent_72%)] pb-3 pl-20 pr-4 pt-10 text-right [text-shadow:0_0_12px_rgb(8_8_10),0_0_3px_rgb(8_8_10)] sm:block sm:pr-6">
             <p ref={wordsRef} className="font-display text-lg italic leading-snug text-ink/70">
-              {first.words}
+              {plainWords(first.words)}
             </p>
             <p ref={refRef} className="label mt-1">
               {first.ref}
             </p>
           </div>
+          )}
         </div>
       )}
     </div>

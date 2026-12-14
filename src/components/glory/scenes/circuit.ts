@@ -60,7 +60,7 @@ export function circuit(): Scene {
   return {
     id: "circuit",
     title: "Held together",
-    words: "In him all things are held together",
+    words: "In him all things | are held together",
     ref: "Colossians 1:17",
     hold: 10,
     accent: C.gold,

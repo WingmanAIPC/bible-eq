@@ -21,7 +21,7 @@ export function dove(): Scene {
   return {
     id: "dove",
     title: "The dove",
-    words: "The Spirit of God descending like a dove",
+    words: "The Spirit of God | descending like a dove",
     ref: "Matthew 3:16",
     hold: 9,
     accent: C.mint,

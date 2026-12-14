@@ -20,7 +20,7 @@ export function tomb(): Scene {
   return {
     id: "tomb",
     title: "The empty tomb",
-    words: "He is not here: for he is risen",
+    words: "He is not here: | for he is risen",
     ref: "Matthew 28:6",
     hold: 10,
     accent: C.gold,

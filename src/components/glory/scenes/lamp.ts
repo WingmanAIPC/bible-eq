@@ -8,7 +8,7 @@ export function lamp(): Scene {
   return {
     id: "lamp",
     title: "The lamp",
-    words: "Thy word is a lamp unto my feet",
+    words: "Thy word is a lamp | unto my feet",
     ref: "Psalm 119:105",
     hold: 9,
     accent: GLORY + 2,

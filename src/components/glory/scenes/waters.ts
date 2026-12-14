@@ -25,7 +25,7 @@ export function waters(): Scene {
   return {
     id: "waters",
     title: "Still waters",
-    words: "He leadeth me beside the still waters",
+    words: "He leadeth me | beside the still waters",
     ref: "Psalm 23:2",
     hold: 9,
     accent: C.pale,

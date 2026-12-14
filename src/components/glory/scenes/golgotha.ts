@@ -18,7 +18,7 @@ export function golgotha(): Scene {
   return {
     id: "golgotha",
     title: "Golgotha",
-    words: "It is finished",
+    words: "It is | finished",
     ref: "John 19:30",
     hold: 9,
     accent: C.nGreen,
