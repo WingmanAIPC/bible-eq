@@ -1,148 +1,241 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-
-const RAMP = " .:-=+*#%@";
-
-// Light falls off from white-gold at the core, to ember, to a cold heavenly blue.
-const STOPS: [number, [number, number, number]][] = [
-  [0, [255, 247, 230]],
-  [0.22, [240, 195, 122]],
-  [0.5, [255, 91, 38]],
-  [0.95, [74, 116, 255]],
-];
-
-function colorAt(r: number): [number, number, number] {
-  for (let i = 1; i < STOPS.length; i++) {
-    const [p1, c1] = STOPS[i];
-    const [p0, c0] = STOPS[i - 1];
-    if (r <= p1) {
-      const k = (r - p0) / (p1 - p0);
-      return [c0[0] + (c1[0] - c0[0]) * k, c0[1] + (c1[1] - c0[1]) * k, c0[2] + (c1[2] - c0[2]) * k];
-    }
-  }
-  return STOPS[STOPS.length - 1][1];
-}
-
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
+import { SP, ihash, makeGrid, type Field, type Grid } from "./glory/core";
+import { Painter } from "./glory/paint";
+import { Reel } from "./glory/reel";
+import { EXITS, META, REEL, SCENES, type SceneId } from "./glory/scenes";
+import { dissolve } from "./glory/transitions";
 
 interface Props {
   className?: string;
-  /** character size in px */
-  cell?: number;
-  /** draw beams of light in the shape of a cross */
-  cross?: boolean;
+  /** scenes to play, in order; a single scene simply keeps playing */
+  scenes?: SceneId[];
+  /** rows of cells down the canvas */
+  rows?: number;
   /** overall brightness multiplier */
   strength?: number;
+  /** show the scene number, title, verse and progress (default: when there is more than one scene) */
+  hud?: boolean;
 }
 
-/** A radiant light rendered as animated ASCII characters. */
-export default function Glory({ className = "", cell = 12, cross = true, strength = 1 }: Props) {
-  const ref = useRef<HTMLCanvasElement>(null);
+const FRAME_MS = 1000 / 30;
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Sacred scenes drawn in animated ASCII and halftone light, each handing over to the next. */
+export default function Glory({ className = "", scenes = REEL, rows = 44, strength = 1, hud }: Props) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const numRef = useRef<HTMLSpanElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const wordsRef = useRef<HTMLParagraphElement>(null);
+  const refRef = useRef<HTMLParagraphElement>(null);
+  const barsRef = useRef<(HTMLSpanElement | null)[]>([]);
+  const key = scenes.join(",");
+  const showHud = hud ?? scenes.length > 1;
+  const first = META[scenes[0]];
 
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
+    const wrap = wrapRef.current;
+    const canvas = canvasRef.current;
+    if (!wrap || !canvas) return;
+    const ids = key.split(",") as SceneId[];
+    const hudOn = hud ?? ids.length > 1;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let w = 0,
-      h = 0,
-      cols = 0,
-      rows = 0,
-      raf = 0,
-      last = 0,
-      visible = true;
-    const cw = cell * 0.62;
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = rect.width;
-      h = rect.height;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cols = Math.ceil(w / cw);
-      rows = Math.ceil(h / cell);
-      ctx.font = `${cell}px ${getComputedStyle(canvas).fontFamily}`;
-      ctx.textBaseline = "middle";
-      ctx.textAlign = "center";
-      draw(performance.now());
+    let painter: Painter;
+    try {
+      painter = new Painter(canvas);
+    } catch {
+      return;
+    }
+    painter.strength = strength;
+    const reel = new Reel(
+      ids.map((id) => SCENES[id]()),
+      ids.map((id) => EXITS[id]()),
+      reduce ? undefined : dissolve(1.4),
+    );
+
+    const timers = new Map<HTMLElement, number>();
+    reel.onShow = (i) => {
+      if (!hudOn) return;
+      const m = META[ids[i]];
+      if (numRef.current) numRef.current.textContent = pad2(i + 1);
+      scramble(titleRef.current, m.title, timers);
+      scramble(wordsRef.current, m.words, timers);
+      scramble(refRef.current, m.ref, timers);
     };
 
-    const draw = (time: number) => {
-      const t = time / 1000;
-      ctx.clearRect(0, 0, w, h);
-      const s = Math.min(w, h) / 2;
-      const cx = w / 2;
-      const cy = h / 2;
-      const tick = Math.floor(t * 1.5);
+    let grid: Grid | null = null;
+    let raf = 0;
+    let lastPaint = 0;
+    let visible = true;
+    const lens = { x: 0, y: 0, on: false, amt: 0 };
 
-      for (let row = 0; row < rows; row++) {
-        const py = row * cell + cell / 2;
-        const y = (py - cy) / s;
-        for (let col = 0; col < cols; col++) {
-          const px = col * cw + cw / 2;
-          const x = (px - cx) / s;
-          const r = Math.hypot(x, y);
-          const a = Math.atan2(y, x);
-
-          let v = Math.exp(-r * r * 2.6) * 0.9; // core glow
-          const rays =
-            Math.pow(Math.abs(Math.cos(a * 9 + t * 0.06)), 40) * 0.55 +
-            Math.pow(Math.abs(Math.cos(a * 23 - t * 0.09)), 70) * 0.35;
-          v += rays * Math.exp(-r * 1.05);
-
-          if (cross) {
-            const vertical = Math.exp(-(x * x) / 0.0018) * smooth(-0.78, -0.62, y) * (1 - smooth(0.82, 1.0, y));
-            const horizontal = Math.exp(-((y + 0.24) * (y + 0.24)) / 0.0018) * (1 - smooth(0.36, 0.5, Math.abs(x)));
-            v += Math.max(vertical, horizontal) * 0.95 * Math.exp(-r * 0.5);
-          }
-
-          // slow shimmer
-          const n = 0.5 + 0.5 * Math.sin(x * 14 + t * 1.2) * Math.sin(y * 11 - t * 0.8 + Math.sin(x * 3 + t * 0.4));
-          v *= 0.6 + 0.4 * n;
-
-          // drifting dust
-          const hash = Math.abs(Math.sin(col * 12.9898 + row * 78.233 + tick * 3.17) * 43758.5453) % 1;
-          if (hash > 0.993) v += 0.3 * Math.exp(-r * 0.7);
-
-          v = Math.min(1, v * strength);
-          if (v < 0.05) continue;
-
-          const [cr, cg, cb] = colorAt(Math.min(1, r * 0.95));
-          ctx.fillStyle = `rgba(${cr | 0},${cg | 0},${cb | 0},${(0.18 + 0.82 * v).toFixed(2)})`;
-          ctx.fillText(RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))], px, py);
-        }
+    const paint = (dt: number) => {
+      if (!grid) return;
+      const f = reel.step(dt);
+      lens.amt += ((lens.on ? 1 : 0) - lens.amt) * 0.12;
+      if (lens.amt > 0.02) applyLens(f, grid, lens.x, lens.y, lens.amt, reel.accent());
+      painter.paint(f, grid);
+      if (hudOn) {
+        const { index, progress } = reel.showing();
+        barsRef.current.forEach((b, i) => {
+          if (b) b.style.transform = `scaleX(${i < index ? 1 : i === index ? progress : 0})`;
+        });
       }
     };
 
-    const loop = (time: number) => {
-      raf = requestAnimationFrame(loop);
-      if (!visible || time - last < 45) return;
-      last = time;
-      draw(time);
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) return;
+      grid = makeGrid(rect.width, rect.height, Math.min(window.devicePixelRatio || 1, 2), rows);
+      painter.layout(grid, getComputedStyle(canvas).fontFamily);
+      reel.resize(grid);
+      paint(0);
     };
+
+    let held = false; // dev only: lets a script step frames by hand
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (!visible || held) {
+        lastPaint = now;
+        return;
+      }
+      if (now - lastPaint < FRAME_MS - 2) return;
+      const dt = lastPaint ? Math.min(0.1, (now - lastPaint) / 1000) : 0;
+      lastPaint = now;
+      paint(dt);
+    };
+
+    // the pointer carries a small light of its own
+    const move = (e: PointerEvent) => {
+      if (!grid) return;
+      const rect = canvas.getBoundingClientRect();
+      lens.x = (e.clientX - rect.left - grid.ox) / grid.cell;
+      lens.y = (e.clientY - rect.top - grid.oy) / grid.cell;
+      lens.on = e.pointerType === "mouse";
+    };
+    const leave = () => {
+      lens.on = false;
+    };
+    wrap.addEventListener("pointermove", move);
+    wrap.addEventListener("pointerleave", leave);
 
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(canvas);
-    document.fonts?.ready.then(resize);
+    document.fonts?.ready.then(() => {
+      if (!grid) return;
+      painter.layout(grid, getComputedStyle(canvas).fontFamily);
+      paint(0);
+    });
     resize();
     if (!reduce) raf = requestAnimationFrame(loop);
+
+    if (process.env.NODE_ENV !== "production") {
+      (window as unknown as { __glory?: unknown }).__glory = {
+        reel,
+        go: (i: number) => reel.go(i),
+        hold: (on: boolean) => (held = on),
+        tick: (dt: number, frames = 1) => {
+          for (let i = 0; i < frames; i++) paint(dt);
+        },
+      };
+    }
 
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      wrap.removeEventListener("pointermove", move);
+      wrap.removeEventListener("pointerleave", leave);
+      timers.forEach((id) => clearInterval(id));
     };
-  }, [cell, cross, strength]);
+  }, [key, rows, strength, hud]);
 
-  return <canvas ref={ref} aria-hidden className={`font-mono ${className}`} />;
+  return (
+    <div ref={wrapRef} aria-hidden className={`relative ${className}`}>
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full font-mono" />
+      {showHud && (
+        <div className="pointer-events-none absolute inset-0 select-none">
+          <div className="absolute left-4 top-3 flex items-baseline gap-2 sm:left-6">
+            <span ref={numRef} className="label tabular-nums !text-ink/80">
+              01
+            </span>
+            <span className="label !text-faint">/ {pad2(scenes.length)}</span>
+            <span ref={titleRef} className="label ml-1 !text-ink/60">
+              {first.title}
+            </span>
+          </div>
+          <div className="absolute right-4 top-[1.15rem] flex gap-1 sm:right-6">
+            {scenes.map((id, i) => (
+              <span key={id} className="relative block h-px w-4 overflow-hidden bg-white/15 sm:w-6">
+                <span
+                  ref={(el) => {
+                    barsRef.current[i] = el;
+                  }}
+                  className="absolute inset-0 origin-left bg-ink/70"
+                  style={{ transform: "scaleX(0)" }}
+                />
+              </span>
+            ))}
+          </div>
+          {/* a soft shadow behind the words so they read over the brighter scenes */}
+          <div className="absolute bottom-0 right-0 hidden max-w-[46%] bg-[radial-gradient(ellipse_at_100%_100%,rgb(8_8_10/0.9),rgb(8_8_10/0.6)_45%,transparent_72%)] pb-3 pl-20 pr-4 pt-10 text-right [text-shadow:0_0_12px_rgb(8_8_10),0_0_3px_rgb(8_8_10)] sm:block sm:pr-6">
+            <p ref={wordsRef} className="font-display text-lg italic leading-snug text-ink/70">
+              {first.words}
+            </p>
+            <p ref={refRef} className="label mt-1">
+              {first.ref}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Brighten what is under the pointer and reveal the grid where it is dark. */
+function applyLens(f: Field, g: Grid, lx: number, ly: number, amt: number, accent: number) {
+  const R = Math.max(4, g.rows * 0.14);
+  const c0 = Math.max(0, Math.floor(lx - R));
+  const c1 = Math.min(g.cols - 1, Math.ceil(lx + R));
+  const r0 = Math.max(0, Math.floor(ly - R));
+  const r1 = Math.min(g.rows - 1, Math.ceil(ly + R));
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const dx = c + 0.5 - lx;
+      const dy = r + 0.5 - ly;
+      const d = Math.sqrt(dx * dx + dy * dy) / R;
+      if (d >= 1) continue;
+      const k = (1 - d) * (1 - d) * amt;
+      const i = r * g.cols + c;
+      if (f.s[i] && f.a[i] > 0.04) f.a[i] = Math.min(1, f.a[i] + k * 0.7);
+      else if (ihash(c, r, 77) > 0.45) f.set(i, SP.DOT, k > 0.5 ? 1 : 0, accent, k * 0.75);
+    }
+  }
+}
+
+const NOISE = "#%&@$*+=<>/\\|01";
+
+/** Swap text in with a short decode flicker. */
+function scramble(el: HTMLElement | null, text: string, timers: Map<HTMLElement, number>) {
+  if (!el) return;
+  const prev = timers.get(el);
+  if (prev) clearInterval(prev);
+  let f = 0;
+  const total = 16;
+  const id = window.setInterval(() => {
+    f++;
+    const n = Math.floor((f / total) * text.length);
+    el.textContent = text.slice(0, n) + text.slice(n).replace(/\S/g, () => NOISE[(Math.random() * NOISE.length) | 0]);
+    if (f >= total) {
+      clearInterval(id);
+      timers.delete(el);
+      el.textContent = text;
+    }
+  }, 30);
+  timers.set(el, id);
 }

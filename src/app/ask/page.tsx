@@ -62,7 +62,7 @@ function Ask() {
     <div className="mx-auto flex max-w-2xl flex-col">
       {empty ? (
         <div className="flex flex-col items-center pt-4 text-center">
-          <Glory className="h-56 w-full max-w-md" cell={10} strength={0.9} />
+          <Glory className="h-56 w-full max-w-md" scenes={["lamp"]} rows={30} strength={0.9} />
           <h1 className="-mt-4 font-display text-6xl sm:text-7xl">
             Ask <i className="text-muted">anything</i>
           </h1>
